@@ -1,0 +1,16 @@
+# Foldery budowania CMake i CLion
+cmake-build-*/
+build/
+.idea/
+
+# Pliki skompilowane
+*.exe
+*.obj
+*.o
+*.a
+*.dll
+*.pdb
+
+# Pliki systemowe Windows
+Thumbs.db
+Desktop.ini
