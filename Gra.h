@@ -55,12 +55,14 @@ private:
 
     void przejdzDoKonfiguracji();
     void rozpocznijBitweZKonfiguracji();
+    void wyczyscRozstawienieGracza();
 
     void obsluzZdarzenia();
     void obsluzKlikniecieKonfiguracji(sf::Vector2f klikPozycja);
     void aktualizuj(float dt);
     void rysuj();
     void rysujEkranKonfiguracji();
+    void rysujStatystykiKoncowe();
 
     std::optional<Wspolrzedne> pobierzPolePodMysza(float poczatekX, float poczatekY) const;
     void rysujPlansze(const Plansza& plansza, float poczatekX, float poczatekY, bool ukryjStatki, const std::string& tytul);

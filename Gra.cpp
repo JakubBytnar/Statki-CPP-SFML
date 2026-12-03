@@ -55,19 +55,19 @@ void Gra::wyczyscKatalog() {
 
 void Gra::ustawZestawKlasyczny() {
     wyczyscKatalog();
-    katalogStatkow[0].ilosc = 4; // 4x Jednomasztowiec
-    katalogStatkow[1].ilosc = 3; // 3x Dwumasztowiec
-    katalogStatkow[2].ilosc = 2; // 2x Trojmasztowiec
-    katalogStatkow[3].ilosc = 1; // 1x Czteromasztowiec
+    katalogStatkow[0].ilosc = 4;
+    katalogStatkow[1].ilosc = 3;
+    katalogStatkow[2].ilosc = 2;
+    katalogStatkow[3].ilosc = 1;
 }
 
 void Gra::ustawZestawTaktyczny() {
     wyczyscKatalog();
-    katalogStatkow[0].ilosc = 2; // 2x Jednomasztowiec
-    katalogStatkow[1].ilosc = 2; // 2x Dwumasztowiec
-    katalogStatkow[4].ilosc = 2; // 2x Ukosny-3
-    katalogStatkow[6].ilosc = 1; // 1x Kwadrat 2x2
-    katalogStatkow[7].ilosc = 1; // 1x Spirala 3x3
+    katalogStatkow[0].ilosc = 2;
+    katalogStatkow[1].ilosc = 2;
+    katalogStatkow[4].ilosc = 2;
+    katalogStatkow[6].ilosc = 1;
+    katalogStatkow[7].ilosc = 1;
 }
 
 int Gra::obliczLacznaLiczbeStatkow() const {
@@ -112,6 +112,13 @@ void Gra::rozpocznijBitweZKonfiguracji() {
     komunikatStatusu = "ROZSTAW FLOTE (LPM: POSTAW, PPM/R: OBROC 90 ST.) LUB KLIKNIJ LOSUJ";
 }
 
+void Gra::wyczyscRozstawienieGracza() {
+    czlowiek->getPlansza().wyczysc();
+    indeksAktualnegoStatku = 0;
+    aktualnyObrot = Obrot::Kat0;
+    komunikatStatusu = "WYCZYSZCZONO PLANSZE - ROZSTAW STATKI PONOWNIE";
+}
+
 void Gra::uruchom() {
     sf::Clock zegar;
     while (okno.isOpen()) {
@@ -138,7 +145,6 @@ std::optional<Wspolrzedne> Gra::pobierzPolePodMysza(float poczatekX, float pocza
 }
 
 void Gra::obsluzKlikniecieKonfiguracji(sf::Vector2f klikPozycja) {
-    // Karty statków (2 kolumny x 4 wiersze)
     for (size_t i = 0; i < katalogStatkow.size(); ++i) {
         int kol = static_cast<int>(i % 2);
         int wiersz = static_cast<int>(i / 2);
@@ -165,7 +171,6 @@ void Gra::obsluzKlikniecieKonfiguracji(sf::Vector2f klikPozycja) {
         }
     }
 
-    // Dolne przyciski presetów i startu
     sf::FloatRect btnKlasyczna(55.0f, 585.0f, 175.0f, 44.0f);
     sf::FloatRect btnTaktyczna(245.0f, 585.0f, 175.0f, 44.0f);
     sf::FloatRect btnWyczysc(435.0f, 585.0f, 155.0f, 44.0f);
@@ -212,15 +217,16 @@ void Gra::obsluzZdarzenia() {
                 }
 
                 // Przycisk NOWA GRA (wraca do kreatora floty)
-                sf::FloatRect btnNowaGra(800.0f, 575.0f, 165.0f, 44.0f);
+                sf::FloatRect btnNowaGra(821.0f, 575.0f, 164.0f, 44.0f);
                 if (btnNowaGra.contains(klikPozycja)) {
                     przejdzDoKonfiguracji();
                     continue;
                 }
 
                 if (stan == StanGry::Rozstawianie) {
-                    sf::FloatRect btnObroc(370.0f, 575.0f, 200.0f, 44.0f);
-                    sf::FloatRect btnLosuj(585.0f, 575.0f, 200.0f, 44.0f);
+                    sf::FloatRect btnObroc(325.0f, 575.0f, 165.0f, 44.0f);
+                    sf::FloatRect btnLosuj(502.0f, 575.0f, 145.0f, 44.0f);
+                    sf::FloatRect btnWyczyscPlansze(659.0f, 575.0f, 150.0f, 44.0f);
 
                     if (btnObroc.contains(klikPozycja)) {
                         aktualnyObrot = nastepnyObrot(aktualnyObrot);
@@ -231,6 +237,10 @@ void Gra::obsluzZdarzenia() {
                         indeksAktualnegoStatku = wybranaFlota.size();
                         stan = StanGry::TuraGracza;
                         komunikatStatusu = "FLOTA GOTOWA! TWOJA TURA - WYBIERZ CEL NA RADARZE";
+                        continue;
+                    }
+                    if (btnWyczyscPlansze.contains(klikPozycja)) {
+                        wyczyscRozstawienieGracza();
                         continue;
                     }
 
@@ -251,6 +261,7 @@ void Gra::obsluzZdarzenia() {
 
                     if (cel.has_value()) {
                         WynikStrzalu wynik = komputer->getPlansza().przyjmijStrzal(*cel);
+                        czlowiek->zarejestrujWynikStrzalu(wynik);
                         czlowiek->powiadomOWyniku(*cel, wynik);
 
                         if (komputer->getPlansza().czyWszystkieZatopione()) {
@@ -280,6 +291,7 @@ void Gra::aktualizuj(float dt) {
         auto cel = komputer->wybierzCel(czlowiek->getPlansza(), std::nullopt);
         if (cel.has_value()) {
             WynikStrzalu wynik = czlowiek->getPlansza().przyjmijStrzal(*cel);
+            komputer->zarejestrujWynikStrzalu(wynik);
             komputer->powiadomOWyniku(*cel, wynik);
 
             if (czlowiek->getPlansza().czyWszystkieZatopione()) {
@@ -443,6 +455,26 @@ void Gra::rysujPrzycisk(sf::FloatRect obszar, const std::string& tekst, sf::Colo
     );
 }
 
+void Gra::rysujStatystykiKoncowe() {
+    sf::RectangleShape panel(sf::Vector2f(740.0f, 54.0f));
+    panel.setPosition(55.0f, 570.0f);
+    panel.setFillColor(sf::Color(14, 30, 42));
+    panel.setOutlineThickness(1.5f);
+    panel.setOutlineColor(sf::Color(45, 130, 135));
+    okno.draw(panel);
+
+    std::string statyGracza = "TY: " + std::to_string(czlowiek->getOddaneStrzaly()) +
+                              " STRZALOW (TRAFIONE: " + std::to_string(czlowiek->getCelneStrzaly()) +
+                              ", CELNOSC: " + std::to_string(czlowiek->getCelnoscProcent()) + " PROC.)";
+
+    std::string statyKomputera = "KOMPUTER: " + std::to_string(komputer->getOddaneStrzaly()) +
+                                 " STRZALOW (TRAFIONE: " + std::to_string(komputer->getCelneStrzaly()) +
+                                 ", CELNOSC: " + std::to_string(komputer->getCelnoscProcent()) + " PROC.)";
+
+    Czcionka::rysujTekst(okno, statyGracza, 70.0f, 579.0f, 1.7f, sf::Color(110, 220, 195));
+    Czcionka::rysujTekst(okno, statyKomputera, 70.0f, 603.0f, 1.7f, sf::Color(245, 205, 75));
+}
+
 void Gra::rysujEkranKonfiguracji() {
     for (size_t i = 0; i < katalogStatkow.size(); ++i) {
         int kol = static_cast<int>(i % 2);
@@ -459,7 +491,6 @@ void Gra::rysujEkranKonfiguracji() {
                                   : sf::Color(35, 75, 92));
         okno.draw(karta);
 
-        // Mini-podglad ksztaltu statku (siatka max 4x4)
         float miniRozmiar = 15.0f;
         float podgladX = cardX + 16.0f;
         float podgladY = cardY + 18.0f;
@@ -470,14 +501,12 @@ void Gra::rysujEkranKonfiguracji() {
             okno.draw(kafel);
         }
 
-        // Nazwa i rozmiar
         Czcionka::rysujTekst(okno, katalogStatkow[i].szablon.getNazwa(),
                              cardX + 95.0f, cardY + 24.0f, 2.0f, sf::Color(230, 245, 250));
         std::string opisPol = "ROZMIAR: " + std::to_string(katalogStatkow[i].szablon.getRozmiar()) + " POL";
         Czcionka::rysujTekst(okno, opisPol,
                              cardX + 95.0f, cardY + 52.0f, 1.6f, sf::Color(135, 175, 185));
 
-        // Przyciski [-] ilosc [+]
         rysujPrzycisk({cardX + 315.0f, cardY + 31.0f, 36.0f, 36.0f}, "-", sf::Color(145, 50, 55));
 
         std::string iloscStr = std::to_string(katalogStatkow[i].ilosc);
@@ -489,14 +518,12 @@ void Gra::rysujEkranKonfiguracji() {
         rysujPrzycisk({cardX + 395.0f, cardY + 31.0f, 36.0f, 36.0f}, "+", sf::Color(35, 135, 95));
     }
 
-    // Podsumowanie wybranej floty
     int lacznieStatkow = obliczLacznaLiczbeStatkow();
     int laczniePol = obliczLacznaLiczbePol();
     std::string podsumowanie = "WYBRANO STATKOW: " + std::to_string(lacznieStatkow) + "/" + std::to_string(MAKS_STATKOW) +
                                "   ZAJETE POLA: " + std::to_string(laczniePol) + "/" + std::to_string(MAKS_POL_FLOTY);
     Czcionka::rysujTekst(okno, podsumowanie, 55.0f, 556.0f, 1.9f, sf::Color(145, 215, 205));
 
-    // Przyciski gotowych zestawow i startu
     rysujPrzycisk({55.0f, 585.0f, 175.0f, 44.0f}, "KLASYCZNA", sf::Color(40, 82, 102));
     rysujPrzycisk({245.0f, 585.0f, 175.0f, 44.0f}, "TAKTYCZNA", sf::Color(40, 82, 102));
     rysujPrzycisk({435.0f, 585.0f, 155.0f, 44.0f}, "WYCZYSC", sf::Color(120, 55, 55));
@@ -508,7 +535,6 @@ void Gra::rysujEkranKonfiguracji() {
 void Gra::rysuj() {
     okno.clear(sf::Color(10, 20, 28));
 
-    // Gorny panel taktyczny
     sf::RectangleShape naglowek(sf::Vector2f(static_cast<float>(SZEROKOSC_OKNA), 74.0f));
     naglowek.setFillColor(sf::Color(7, 14, 20));
     okno.draw(naglowek);
@@ -527,23 +553,24 @@ void Gra::rysuj() {
         return;
     }
 
-    // Dwie plansze obok siebie
     rysujPlansze(czlowiek->getPlansza(), LEWA_PLANSZA_X, PLANSZA_Y, false, "TWOJA FLOTA");
     rysujPlansze(komputer->getPlansza(), PRAWA_PLANSZA_X, PLANSZA_Y, stan != StanGry::KoniecGry, "RADAR PRZECIWNIKA");
     rysujPodgladStatku();
 
-    // Dolny pasek akcji
     if (stan == StanGry::Rozstawianie && indeksAktualnegoStatku < wybranaFlota.size()) {
         std::string info = "USTAW: " + wybranaFlota[indeksAktualnegoStatku].getNazwa();
-        Czcionka::rysujTekst(okno, info, 75.0f, 588.0f, 2.0f, sf::Color(225, 240, 245));
+        Czcionka::rysujTekst(okno, info, 55.0f, 590.0f, 1.8f, sf::Color(225, 240, 245));
 
-        rysujPrzycisk({370.0f, 575.0f, 200.0f, 44.0f}, "OBROC [R / PPM]", sf::Color(36, 78, 96));
-        rysujPrzycisk({585.0f, 575.0f, 200.0f, 44.0f}, "LOSUJ FLOTE", sf::Color(32, 135, 92));
+        rysujPrzycisk({325.0f, 575.0f, 165.0f, 44.0f}, "OBROC [R]", sf::Color(36, 78, 96));
+        rysujPrzycisk({502.0f, 575.0f, 145.0f, 44.0f}, "LOSUJ", sf::Color(32, 135, 92));
+        rysujPrzycisk({659.0f, 575.0f, 150.0f, 44.0f}, "WYCZYSC", sf::Color(135, 95, 35));
+    } else if (stan == StanGry::KoniecGry) {
+        rysujStatystykiKoncowe();
     } else {
         Czcionka::rysujTekst(okno, "LEGENDA: [O] PUDLO   [X] TRAFIENIE", 75.0f, 590.0f, 2.0f, sf::Color(140, 170, 180));
     }
 
-    rysujPrzycisk({800.0f, 575.0f, 165.0f, 44.0f}, "NOWA GRA", sf::Color(165, 45, 50));
+    rysujPrzycisk({821.0f, 575.0f, 164.0f, 44.0f}, "NOWA GRA", sf::Color(165, 45, 50));
 
     okno.display();
 }
