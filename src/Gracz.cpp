@@ -1,4 +1,4 @@
-#include "Gracz.h"
+#include "../include/Gracz.h"
 #include <cmath>
 #include <random>
 
