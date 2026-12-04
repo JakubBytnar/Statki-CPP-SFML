@@ -22,16 +22,26 @@ FetchContent_Declare(
 FetchContent_MakeAvailable(SFML)
 
 add_executable(Statki
-        main.cpp
-        Plansza.cpp
-        Gracz.cpp
-        Gra.cpp
-        Czcionka.h
-        Czcionka.h
+        src/main.cpp
+        src/Plansza.cpp
+        src/Gracz.cpp
+        src/Gra.cpp
+        include/Czcionka.h
+        include/Gra.h
+        include/Gracz.h
+        include/Plansza.h
+        include/Statek.h
+        include/Typy.h
 )
+
+target_include_directories(Statki PRIVATE include)
 
 target_link_libraries(Statki PRIVATE sfml-graphics)
 
 if (MINGW)
-    target_link_options(Statki PRIVATE -static-libgcc -static-libstdc++)
+    target_link_options(Statki PRIVATE
+            -static-libgcc
+            -static-libstdc++
+            -Wl,-Bstatic -lwinpthread -Wl,-Bdynamic
+    )
 endif()

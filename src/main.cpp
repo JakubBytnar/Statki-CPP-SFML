@@ -1,4 +1,4 @@
-#include "Gra.h"
+#include "../include/Gra.h"
 
 int main() {
     Gra gra;

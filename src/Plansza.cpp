@@ -1,4 +1,4 @@
-#include "Plansza.h"
+#include "../include/Plansza.h"
 #include <algorithm>
 #include <random>
 
